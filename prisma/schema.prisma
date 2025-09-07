@@ -1,0 +1,166 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl   = env("DIRECT_URL")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model categoria {
+  id         String     @id(map: "Categoria_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at DateTime   @default(now()) @db.Timestamptz(6)
+  nombre     String     @default("")
+  color      String?
+  producto   producto[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model datos_usuario {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  nombre     String?
+  apellido   String?
+  celular    String?
+  mail       String?
+  avatar_url String?
+  rol        rol      @default(client)
+  user_id    String   @db.Uuid
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model impresion {
+  id                 String              @id(map: "Impresion_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at         DateTime            @default(now()) @db.Timestamptz(6)
+  impresion_papel_id String?             @db.Uuid
+  impresion_color_id String?             @db.Uuid
+  impresion_tipo_id  String?             @db.Uuid
+  pedido_id          String?             @db.Uuid
+  impresion_color    impresion_color?    @relation(fields: [impresion_color_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  impresion_papel    impresion_papel?    @relation(fields: [impresion_papel_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  impresion_tipo     impresion_tipo?     @relation(fields: [impresion_tipo_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  pedido             pedido?             @relation(fields: [pedido_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  impresion_archivo  impresion_archivo[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model impresion_archivo {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at   DateTime   @default(now()) @db.Timestamptz(6)
+  impresion_id String?    @db.Uuid
+  archivo_url  String?
+  nombre       String?
+  copias       BigInt?
+  paginas      BigInt?
+  impresion    impresion? @relation(fields: [impresion_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model impresion_color {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at   DateTime       @default(now()) @db.Timestamptz(6)
+  color        String?
+  precio       Float?
+  impresion    impresion[]
+  precio_rango precio_rango[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model impresion_papel {
+  id                                                            String         @id(map: "tipo_papel_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at                                                    DateTime       @default(now()) @db.Timestamptz(6)
+  papel                                                         String?
+  impresion                                                     impresion[]
+  precio_rango_precio_rango_impresion_papel_idToimpresion_papel precio_rango[] @relation("precio_rango_impresion_papel_idToimpresion_papel")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model impresion_tipo {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at   DateTime       @default(now()) @db.Timestamptz(6)
+  tipo         String?
+  impresion    impresion[]
+  precio_rango precio_rango[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model local {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  nombre     String?
+  telefono   String?
+  direccion  String?
+  pedido     pedido[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model pedido {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at       DateTime          @default(now()) @db.Timestamptz(6)
+  user_id          String?           @db.Uuid
+  local_id         String?           @db.Uuid
+  pedido_estado_id String?           @db.Uuid
+  impresion        impresion[]
+  local            local?            @relation(fields: [local_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  pedido_estado    pedido_estado?    @relation(fields: [pedido_estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  pedido_producto  pedido_producto[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model pedido_estado {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+  nombre           String?
+  color            String?
+  estado_siguiente String?  @db.Uuid
+  estado_anterior  String?  @db.Uuid
+  es_inicial       Boolean? @default(false)
+  es_final         Boolean? @default(false)
+  pedido           pedido[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model pedido_producto {
+  id          BigInt   @id @default(autoincrement())
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  producto_id String   @db.Uuid
+  pedido_id   String?  @db.Uuid
+  cantidad    Int?     @db.SmallInt
+  pedido      pedido?  @relation(fields: [pedido_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  producto    producto @relation(fields: [producto_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model precio_rango {
+  id                                                               String           @id(map: "impresion_precio_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at                                                       DateTime         @default(now()) @db.Timestamptz(6)
+  desde                                                            BigInt?
+  hasta                                                            BigInt?
+  precio                                                           Float?
+  impresion_papel_id                                               String?          @db.Uuid
+  impresion_color_id                                               String?          @db.Uuid
+  impresion_tipo_id                                                String?          @db.Uuid
+  impresion_color                                                  impresion_color? @relation(fields: [impresion_color_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  impresion_papel_precio_rango_impresion_papel_idToimpresion_papel impresion_papel? @relation("precio_rango_impresion_papel_idToimpresion_papel", fields: [impresion_papel_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  impresion_tipo                                                   impresion_tipo?  @relation(fields: [impresion_tipo_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model producto {
+  id              String            @id(map: "Producto_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at      DateTime          @default(now()) @db.Timestamptz(6)
+  nombre          String?
+  imagen_url      String?
+  descripcion     String?
+  precio          Float?
+  categoria_id    String?           @db.Uuid
+  pedido_producto pedido_producto[]
+  categoria       categoria?        @relation(fields: [categoria_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+enum rol {
+  admin
+  client
+}
